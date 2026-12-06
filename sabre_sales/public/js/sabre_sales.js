@@ -203,3 +203,138 @@ $(document).on('app_ready', function () {
 	}
 })();
 /* ==== MT NOTIFICATION BADGE - END ==== */
+
+/* ==== MT WEBSITE GOES TO DESK - START (managed block) ==== */
+/* ===================================================================
+ * Sidebar dropdown: send "Website" to /desk, like "Desktop"
+ * Portable block - safe to copy to any Frappe 16 site
+ * -------------------------------------------------------------------
+ * THE PROBLEM
+ *   sidebar_header.js defines the item as
+ *       { name: "website", onClick: function () {
+ *             window.open(window.location.origin); } }
+ *   That opens the SITE ROOT, and the root is role dependent - an
+ *   Agent lands on /helpdesk, an Account Manager on their workspace.
+ *   So in the support module it just reloads where you already are.
+ *
+ * WHAT THIS DOES NOT CHANGE
+ *   Where anybody lands when they LOG IN. That is Role.home_page /
+ *   Portal Settings / the role_home_page hook, none of which this
+ *   touches.
+ *
+ * TWO MECHANISMS, deliberately
+ *   1. Patch SidebarHeader.prototype.setup_app_switcher and rewrite
+ *      the item's onClick. Clean - the menu still closes itself.
+ *   2. A capture-phase click listener on `document`, which runs before
+ *      the handler menu.js binds on the element. This one does not
+ *      care when the menu was built, so it survives the race that
+ *      defeated the first version of this block.
+ *
+ * MATCHING IS LANGUAGE SAFE
+ *   The visible renderer emits no data-name, so the last resort is the
+ *   title text - compared against __("Website"), the same translation
+ *   call frappe used to draw it. An Arabic interface still matches.
+ *
+ * KNOWN FRAGILITY
+ *   Depends on the item being named "website" and on the "web" icon.
+ *   If a future frappe renames either, Website goes back to opening
+ *   the site root. Nothing else breaks.
+ * =================================================================== */
+(function () {
+	"use strict";
+
+	var TARGET = "/desk";
+	var MAX_TRIES = 40; // 40 x 500ms = 20s, the budget the badge block uses
+
+	function go() {
+		try {
+			if (window.frappe && typeof frappe.set_route === "function") {
+				frappe.set_route(TARGET);
+				return;
+			}
+		} catch (e) {}
+		window.location.href = TARGET;
+	}
+
+	/* ---- 1. the clean way ---------------------------------------- */
+	function patch() {
+		if (!window.frappe || !frappe.ui || !frappe.ui.SidebarHeader) return false;
+		var proto = frappe.ui.SidebarHeader.prototype;
+		if (proto.__mt_website_to_desk) return true; // idempotent
+		var original = proto.setup_app_switcher;
+		if (typeof original !== "function") return false;
+
+		proto.setup_app_switcher = function () {
+			var items = this.dropdown_items || [];
+			for (var i = 0; i < items.length; i++) {
+				if (items[i] && items[i].name === "website") {
+					items[i].onClick = go;
+					delete items[i].url; // url would bypass onClick
+				}
+			}
+			return original.apply(this, arguments);
+		};
+		proto.__mt_website_to_desk = true;
+		return true;
+	}
+
+	if (!patch()) {
+		var tries = 0;
+		var timer = setInterval(function () {
+			tries += 1;
+			if (patch() || tries > MAX_TRIES) clearInterval(timer);
+		}, 500);
+	}
+
+	/* ---- 2. the timing-proof way --------------------------------- */
+	function has_web_icon(el) {
+		var uses = el.querySelectorAll("use");
+		for (var i = 0; i < uses.length; i++) {
+			var h =
+				uses[i].getAttribute("href") ||
+				uses[i].getAttribute("xlink:href") ||
+				"";
+			if (h.indexOf("icon-web") !== -1) return true;
+		}
+		return false;
+	}
+
+	function website_label() {
+		try {
+			if (typeof window.__ === "function") return window.__("Website");
+		} catch (e) {}
+		return "Website";
+	}
+
+	function is_website_item(el) {
+		if (el.getAttribute("data-name") === "website") return true;
+		if (has_web_icon(el)) return true;
+		var title = el.querySelector(".menu-item-title");
+		if (title && title.textContent.trim() === website_label().trim()) {
+			return true;
+		}
+		return false;
+	}
+
+	document.addEventListener(
+		"click",
+		function (e) {
+			var node = e.target;
+			if (!node || !node.closest) return;
+			var item = node.closest(".dropdown-menu-item");
+			if (!item || !is_website_item(item)) return;
+
+			e.preventDefault();
+			e.stopPropagation();
+
+			// The menu would normally close itself in the handler we just
+			// suppressed, so close it here.
+			var menu = item.closest(".dropdown-menu, .sidebar-header-menu");
+			if (menu && menu.classList) menu.classList.add("hidden");
+
+			go();
+		},
+		true // CAPTURE - before menu.js's own handler on the element
+	);
+})();
+/* ==== MT WEBSITE GOES TO DESK - END ==== */

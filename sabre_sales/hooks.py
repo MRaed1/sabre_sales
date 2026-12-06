@@ -26,8 +26,7 @@ app_license = "mit"
 
 # include js, css files in header of desk.html
 # app_include_css = "/assets/sabre_sales/css/sabre_sales.css"
-app_include_js = "/assets/sabre_sales/js/sabre_sales.js?v=202609171144"
-
+app_include_js = "/assets/sabre_sales/js/sabre_sales.js?v=202611102318"
 # include js, css files in header of web template
 # web_include_css = "/assets/sabre_sales/css/sabre_sales.css"
 # web_include_js = "/assets/sabre_sales/js/sabre_sales.js"
@@ -262,21 +261,6 @@ fixtures = [
         "filters": [["module", "=", "Sabre Sales"]]
     },
     {
-        "doctype": "Server Script",
-        "filters": [["name", "in", [
-            "Sync Agency Portfolio Fields from Opportunity",
-            "Auto-Promote Prospect to Existing Customer",
-            "Auto-Assign CSM Round Robin",
-            "Auto-Assign CSM Team on Implementation",
-            "Lock Sabre Contract After Signing",
-            "Link Sabre Contract to Agency Contract",
-            "Sync Sabre Agency to HD Customer",
-            "Notify CSM & Mark Won",
-            "Opportunity → Notify Product Team",
-            "Business Case Visibility Filter"
-    ]]]
-    },
-    {
         "doctype": "Client Script",
         "filters": [["module", "=", "Sabre Sales"]]
     },
@@ -347,7 +331,7 @@ fixtures += [
     },
     {
         "doctype": "Custom HTML Block",
-        "filters": [["name", "in", ["opp by type", "Opportunities"]]]
+        "filters": [["name", "in", ["opp by type", "Opportunities", "Opportunities Overview"]]]
     }
 
 ]
