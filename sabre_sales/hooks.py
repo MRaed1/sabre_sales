@@ -381,3 +381,44 @@ scheduler_events = {
         ]
     },
 }
+
+# Custom Field / Property Setter on the Sabre Sales DocTypes live only in the DB
+# unless exported here.
+fixtures += [
+    {
+        "doctype": "Custom Field",
+        "filters": [["dt", "in", [
+            "Agency Handover Request",
+            "Interview Appointment",
+            "MIDT Record",
+            "MIDT Upload",
+            "Sabre Agency",
+            "Sabre Agency Contact",
+            "Sabre Business Case",
+            "Sabre Contract",
+            "Sabre Contract Template",
+            "Sabre Go-Live",
+            "Sabre Implementation",
+            "Sabre Qualification Checklist",
+            "Sabre Sales Opportunity"
+        ]]]
+    },
+    {
+        "doctype": "Property Setter",
+        "filters": [["doc_type", "in", [
+            "Agency Handover Request",
+            "Interview Appointment",
+            "MIDT Record",
+            "MIDT Upload",
+            "Sabre Agency",
+            "Sabre Agency Contact",
+            "Sabre Business Case",
+            "Sabre Contract",
+            "Sabre Contract Template",
+            "Sabre Go-Live",
+            "Sabre Implementation",
+            "Sabre Qualification Checklist",
+            "Sabre Sales Opportunity"
+        ]]]
+    }
+]
