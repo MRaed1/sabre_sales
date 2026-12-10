@@ -1,0 +1,43 @@
+[
+ {
+  "app": "",
+  "bg_color": "blue",
+  "docstatus": 0,
+  "doctype": "Desktop Icon",
+  "hidden": 0,
+  "icon": null,
+  "icon_image": "/files/ticket-flight.png",
+  "icon_type": "Link",
+  "label": "Sabre Sales",
+  "link": null,
+  "link_to": "Sabre Sales",
+  "link_type": "Workspace Sidebar",
+  "logo_url": null,
+  "modified": "2026-08-24 15:39:37.795266",
+  "name": "Sabre Sales",
+  "parent_icon": null,
+  "restrict_removal": 0,
+  "roles": [
+   {
+    "role": "Sabre Head Of Sales"
+   },
+   {
+    "role": "Sabre Account Manager"
+   },
+   {
+    "role": "Sabre Product Team"
+   },
+   {
+    "role": "Support Operations Manager"
+   },
+   {
+    "role": "Sabre CSM"
+   },
+   {
+    "role": "Sabre CSM Supervisor"
+   }
+  ],
+  "sidebar": null,
+  "standard": 1
+ }
+]

@@ -6,6 +6,142 @@
   "disabled": 0,
   "docstatus": 0,
   "doctype": "Report",
+  "filters": [],
+  "is_standard": "No",
+  "javascript": "frappe.query_reports['Top Conversion Targets'] = {\n    formatter: function(value, row, column, data, default_formatter) {\n        value = default_formatter(value, row, column, data);\n        var label = column.label || '';\n        if (label.indexOf('Sabre Share') === 0) {\n            var v = parseFloat((value + '').replace(/<[^>]*>/g, ''));\n            if (!isNaN(v)) {\n                var color = v < 10 ? '#c62828' : (v < 40 ? '#ef6c00' : '#2e7d32');\n                value = '<span style=\"color:' + color + ';font-weight:600;\">' + v.toFixed(1) + '%</span>';\n            }\n        }\n        if (label === 'Winnable Volume') {\n            value = '<span style=\"font-weight:700;\">' + value + '</span>';\n        }\n        return value;\n    }\n};\n",
+  "json": null,
+  "letter_head": "",
+  "modified": "2026-09-02 01:08:23.584541",
+  "module": "Sabre Sales",
+  "name": "Top Conversion Targets",
+  "prepared_report": 0,
+  "query": "SELECT\n    a.name AS \"Agency:Link/Sabre Agency:220\",\n    a.iata AS \"IATA:Data:90\",\n    a.pcc AS \"PCC:Data:80\",\n    SUM(m.total_bookings) AS \"Total Volume:Int:110\",\n    SUM(m.sabre_bookings) AS \"Sabre:Int:90\",\n    SUM(m.amadeus_bookings) AS \"Amadeus:Int:90\",\n    SUM(m.travelport_bookings) AS \"Travelport:Int:90\",\n    ROUND(SUM(m.sabre_bookings) * 100.0 / SUM(m.total_bookings), 1) AS \"Sabre Share %%:Float:110\",\n    SUM(m.total_bookings) - SUM(m.sabre_bookings) AS \"Winnable Volume:Int:120\"\nFROM `tabSabre Agency` a\n-- One resolved link, set at import. Replaces the IATA / SF+placeholder\n-- branching this query used to repeat.\nINNER JOIN `tabMIDT Record` m ON m.agency = a.name\nWHERE m.supplier NOT LIKE 'SM -%%'\nGROUP BY a.name\nHAVING SUM(m.total_bookings) > 0\nORDER BY (SUM(m.total_bookings) - SUM(m.sabre_bookings)) DESC",
+  "ref_doctype": "Sabre Agency",
+  "reference_report": null,
+  "report_name": "Top Conversion Targets",
+  "report_script": null,
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "role": "System Manager"
+   },
+   {
+    "role": "Sabre Head Of Sales"
+   },
+   {
+    "role": "Sabre Account Manager"
+   }
+  ],
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "filters": [
+   {
+    "default": "ALL",
+    "fieldname": "portfolio_status",
+    "fieldtype": "Select",
+    "label": "Portfolio Status",
+    "mandatory": 0,
+    "options": "ALL\nExisting Customer\nProspect\nDisconnected - Under Review",
+    "wildcard_filter": 0
+   },
+   {
+    "default": "ALL",
+    "fieldname": "account_manager",
+    "fieldtype": "Select",
+    "label": "Account Manager",
+    "mandatory": 0,
+    "options": "ALL\nahmed.sayed@sabre-egy.com\nislam.nafi@sabre-egy.com\nshaimaa.abdelqader@sabre-egy.com",
+    "wildcard_filter": 0
+   },
+   {
+    "default": "ALL",
+    "fieldname": "sabre_activity",
+    "fieldtype": "Select",
+    "label": "Sabre Activity",
+    "mandatory": 0,
+    "options": "ALL\nWith Sabre Bookings\nNo Sabre Bookings",
+    "wildcard_filter": 0
+   }
+  ],
+  "is_standard": "No",
+  "javascript": "frappe.query_reports['My Portfolio'] = {\n    filters: [\n        {\n            fieldname: 'user',\n            label: 'User',\n            fieldtype: 'Data',\n            hidden: 1,\n            default: frappe.session.user\n        },\n        {\n            fieldname: 'portfolio_status',\n            label: 'Portfolio Status',\n            fieldtype: 'Select',\n            options: 'ALL\\nExisting Customer\\nProspect\\nDisconnected - Under Review',\n            default: 'ALL'\n        },\n        {\n            fieldname: 'account_manager',\n            label: 'Account Manager',\n            fieldtype: 'Select',\n            options: 'ALL\\nahmed.sayed@sabre-egy.com\\nislam.nafi@sabre-egy.com\\nshaimaa.abdelqader@sabre-egy.com',\n            default: 'ALL'\n        }\n    ],\n\n    // Adds the tick-box column to the report table.\n    get_datatable_options: function(options) {\n        return Object.assign(options, { checkboxColumn: true });\n    },\n\n    onload: function(report) {\n        report.page.add_inner_button('\\uD83D\\uDCE7 Email Selected Agencies', function() {\n            var data = report.data || [];\n            var rows = [];\n\n            // Which rows are ticked?\n            var checked = [];\n            try {\n                checked = report.datatable.rowmanager.getCheckedRows() || [];\n            } catch (e) {\n                checked = [];\n            }\n\n            if (checked.length) {\n                checked.forEach(function(i) {\n                    var row = data[parseInt(i, 10)];\n                    if (row) { rows.push(row); }\n                });\n            } else {\n                rows = data;\n            }\n\n            if (!rows.length) {\n                frappe.msgprint(__('There are no agencies in the current view.'));\n                return;\n            }\n\n            // Collect emails, remember who has none\n            var emails = [];\n            var missing = [];\n            rows.forEach(function(r) {\n                var e = (r.email || '').trim();\n                if (e && emails.indexOf(e) === -1) {\n                    emails.push(e);\n                } else if (!e) {\n                    missing.push(r.agency);\n                }\n            });\n\n            if (!emails.length) {\n                frappe.msgprint(__('None of those agencies has an email address.'));\n                return;\n            }\n\n            var usingSelection = checked.length > 0;\n            var summary =\n                '<p><b>' + emails.length + '</b> email address' +\n                (emails.length === 1 ? '' : 'es') + ' from <b>' + rows.length +\n                '</b> agenc' + (rows.length === 1 ? 'y' : 'ies') +\n                (usingSelection ? ' you selected.' : ' currently shown (nothing was ticked).') +\n                '</p>';\n\n            if (missing.length) {\n                summary += '<p style=\"color:var(--text-muted);\">' + missing.length +\n                           ' have no email and will be skipped: ' +\n                           missing.slice(0, 8).join(', ') +\n                           (missing.length > 8 ? ', ...' : '') + '</p>';\n            }\n\n            summary += '<p style=\"margin-top:10px;\">They go in <b>BCC</b>, so the ' +\n                       'agencies cannot see each other\\'s addresses.</p>';\n\n            frappe.confirm(summary, function() {\n                new frappe.views.CommunicationComposer({\n                    subject: '',\n                    recipients: frappe.session.user,\n                    bcc: emails.join(','),\n                    doc: null\n                });\n            });\n        });\n\n        report.page.add_inner_button(__('Clear selection'), function() {\n            try {\n                report.datatable.rowmanager.checkAll(false);\n            } catch (e) {\n                frappe.msgprint(__('Nothing to clear.'));\n            }\n        });\n    }\n};\n",
+  "json": null,
+  "letter_head": "Company Letterhead - Grey",
+  "modified": "2026-11-18 11:39:19.293873",
+  "module": "Sabre Sales",
+  "name": "My Portfolio",
+  "prepared_report": 1,
+  "query": "",
+  "ref_doctype": "Sabre Agency",
+  "reference_report": null,
+  "report_name": "My Portfolio",
+  "report_script": "\nuser = frappe.session.user\nportfolio_status = filters.get('portfolio_status') or 'ALL'\naccount_manager = filters.get('account_manager') or 'ALL'\nsabre_activity = filters.get('sabre_activity') or 'ALL'\n\nroles = [r[0] for r in frappe.db.sql(\"SELECT role FROM `tabHas Role` WHERE parent=%s\", user)]\nis_privileged = user == 'Administrator' or 'Sabre Head Of Sales' in roles or 'System Manager' in roles\n\nconditions = []\nvalues = {}\nif not is_privileged:\n    conditions.append(\"a.account_manager = %(user)s\")\n    values['user'] = user\nif portfolio_status != 'ALL':\n    conditions.append(\"a.portfolio_status = %(portfolio_status)s\")\n    values['portfolio_status'] = portfolio_status\nif account_manager != 'ALL':\n    conditions.append(\"a.account_manager = %(account_manager)s\")\n    values['account_manager'] = account_manager\n\nwhere_clause = ('WHERE ' + ' AND '.join(conditions)) if conditions else ''\n\ncolumns = [\n    {'label': 'Agency', 'fieldname': 'agency', 'fieldtype': 'Link', 'options': 'Sabre Agency', 'width': 220},\n    {'label': 'IATA', 'fieldname': 'iata', 'fieldtype': 'Data', 'width': 90},\n    {'label': 'PCC', 'fieldname': 'pcc', 'fieldtype': 'Data', 'width': 80},\n    {'label': 'Status', 'fieldname': 'status', 'fieldtype': 'Data', 'width': 150},\n    {'label': 'Pipeline Stage', 'fieldname': 'pipeline_stage', 'fieldtype': 'Data', 'width': 150},\n    {'label': 'Account Manager', 'fieldname': 'account_manager', 'fieldtype': 'Data', 'width': 180},\n    {'label': 'Email', 'fieldname': 'email', 'fieldtype': 'Data', 'width': 180},\n    {'label': 'Sabre Bookings', 'fieldname': 'sabre_bookings', 'fieldtype': 'Int', 'width': 110},\n    {'label': 'Total Bookings', 'fieldname': 'total_bookings', 'fieldtype': 'Int', 'width': 110},\n    {'label': 'Sabre Share %', 'fieldname': 'sabre_share', 'fieldtype': 'Float', 'width': 110},\n]\n\nrows = frappe.db.sql(\n    \"SELECT a.name AS agency, a.iata AS iata, a.pcc AS pcc, a.portfolio_status AS status, \"\n    \"a.account_manager AS account_manager, \"\n    \"IFNULL(NULLIF(a.email, ''), (SELECT c.email FROM `tabSabre Agency Contact` c \"\n    \"WHERE c.parent = a.name AND IFNULL(c.email, '') != '' ORDER BY c.idx LIMIT 1)) AS email, \"\n    \"IFNULL((SELECT SUM(m.sabre_bookings) FROM `tabMIDT Record` m WHERE m.agency = a.name AND IFNULL(LEFT(m.supplier, 4), '') != 'SM -'), 0) AS sabre_bookings, \"\n    \"IFNULL((SELECT SUM(m.total_bookings) FROM `tabMIDT Record` m WHERE m.agency = a.name AND IFNULL(LEFT(m.supplier, 4), '') != 'SM -'), 0) AS total_bookings, \"\n    \"(SELECT o.workflow_state FROM `tabSabre Sales Opportunity` o WHERE o.customer = a.name \"\n    \"AND o.workflow_state NOT IN ('Closed - Won', 'Closed - Lost') ORDER BY o.creation DESC LIMIT 1) AS pipeline_stage \"\n    \"FROM `tabSabre Agency` a \" + where_clause + \" ORDER BY a.portfolio_status, a.agency_name\",\n    values, as_dict=True\n)\n\nfinal_rows = []\nfor r in rows:\n    share = round(r.sabre_bookings * 100.0 / r.total_bookings, 1) if r.total_bookings else 0\n    if sabre_activity == 'With Sabre Bookings' and r.sabre_bookings <= 0:\n        continue\n    if sabre_activity == 'No Sabre Bookings' and r.sabre_bookings > 0:\n        continue\n    r['sabre_share'] = share\n    final_rows.append(r)\n\ndata = [columns, final_rows]\n",
+  "report_type": "Script Report",
+  "roles": [
+   {
+    "role": "Sabre Head Of Sales"
+   },
+   {
+    "role": "Sabre Account Manager"
+   },
+   {
+    "role": "System Manager"
+   },
+   {
+    "role": "Sabre Product Team"
+   }
+  ],
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "filters": [],
+  "is_standard": "No",
+  "javascript": "frappe.query_reports[\"MIDT Explorer\"] = {\n    filters: [\n        {\n            fieldname: \"months\",\n            label: \"Months\",\n            fieldtype: \"MultiSelectList\",\n            description: \"Leave empty for all months\",\n            get_data: function(txt) {\n                return frappe.xcall(\"midt_month_options\", { txt: txt || \"\" });\n            }\n        },\n        {\n            fieldname: \"group_by\", label: \"Group By\", fieldtype: \"Select\",\n            options: [\"IATA Name\", \"IATA\", \"PCC\", \"Supplier\",\n                      \"SC Code Name\", \"SC Code\", \"SF Top Account\", \"Month\"].join(\"\\n\"),\n            default: \"IATA Name\", reqd: 1\n        },\n        { fieldname: \"iata_name\", label: \"IATA Name contains\", fieldtype: \"Data\" },\n        { fieldname: \"iata\", label: \"IATA contains\", fieldtype: \"Data\" },\n        { fieldname: \"pcc\", label: \"PCC contains\", fieldtype: \"Data\" },\n        { fieldname: \"sc_code\", label: \"SC Code contains\", fieldtype: \"Data\" },\n        { fieldname: \"sc_code_name\", label: \"SC Code Name contains\", fieldtype: \"Data\" },\n        { fieldname: \"sf_top_account\", label: \"SF Top Account contains\", fieldtype: \"Data\" },\n        { fieldname: \"supplier\", label: \"Supplier contains\", fieldtype: \"Data\" },\n        {\n            fieldname: \"exclude_air_cairo\", label: \"Exclude Air Cairo\",\n            fieldtype: \"Check\", default: 1\n        }\n    ],\n    formatter: function(value, row, column, data, default_formatter) {\n        value = default_formatter(value, row, column, data);\n        if (column.fieldname === \"share\") {\n            var v = parseFloat((value + \"\").replace(/<[^>]*>/g, \"\"));\n            if (!isNaN(v)) {\n                var c = v < 10 ? \"#c62828\" : (v < 40 ? \"#ef6c00\" : \"#2e7d32\");\n                value = '<span style=\"color:' + c + ';font-weight:600;\">' + v.toFixed(1) + '%</span>';\n            }\n        }\n        if (column.fieldname === \"winnable\") {\n            value = '<span style=\"font-weight:700;\">' + value + '</span>';\n        }\n        return value;\n    }\n};\n",
+  "json": null,
+  "letter_head": "Company Letterhead - Grey",
+  "modified": "2026-11-05 12:50:12.308398",
+  "module": "Sabre Sales",
+  "name": "MIDT Explorer",
+  "prepared_report": 1,
+  "query": null,
+  "ref_doctype": "Sabre Agency",
+  "reference_report": null,
+  "report_name": "MIDT Explorer",
+  "report_script": "filters = filters or {}\n\ngroup_by = filters.get('group_by') or 'IATA Name'\ncol_map = {\n    'IATA Name': 'm.iata_name',\n    'IATA': 'm.iata',\n    'PCC': 'm.pcc',\n    'Supplier': 'm.supplier',\n    'SC Code Name': 'm.sc_code_name',\n    'SC Code': 'm.sc_code',\n    'SF Top Account': 'm.sf_top_account',\n    'Month': 'm.month',\n}\ngcol = col_map.get(group_by, 'm.iata_name')\n\nconds = []\nvalues = {}\n\npicked_months = filters.get('months') or []\nif picked_months:\n    conds.append(\"m.month IN %(months)s\")\n    values['months'] = tuple(picked_months)\n\nif filters.get('iata'):\n    conds.append(\"m.iata LIKE %(iata)s\")\n    values['iata'] = '%' + filters.get('iata') + '%'\nif filters.get('iata_name'):\n    conds.append(\"m.iata_name LIKE %(iata_name)s\")\n    values['iata_name'] = '%' + filters.get('iata_name') + '%'\nif filters.get('pcc'):\n    conds.append(\"m.pcc LIKE %(pcc)s\")\n    values['pcc'] = '%' + filters.get('pcc') + '%'\nif filters.get('sc_code'):\n    conds.append(\"m.sc_code LIKE %(sc_code)s\")\n    values['sc_code'] = '%' + filters.get('sc_code') + '%'\nif filters.get('sc_code_name'):\n    conds.append(\"m.sc_code_name LIKE %(sc_code_name)s\")\n    values['sc_code_name'] = '%' + filters.get('sc_code_name') + '%'\nif filters.get('sf_top_account'):\n    conds.append(\"m.sf_top_account LIKE %(sf_top_account)s\")\n    values['sf_top_account'] = '%' + filters.get('sf_top_account') + '%'\nif filters.get('supplier'):\n    conds.append(\"m.supplier LIKE %(supplier)s\")\n    values['supplier'] = '%' + filters.get('supplier') + '%'\n\nif filters.get('exclude_air_cairo'):\n    conds.append(\"IFNULL(LEFT(m.supplier, 4), '') != 'SM -'\")\n\nwhere_clause = (' WHERE ' + ' AND '.join(conds)) if conds else ''\n\nrows = frappe.db.sql(\n    \"SELECT \" + gcol + \" AS grp, \"\n    \"SUM(m.sabre_bookings) AS sabre, SUM(m.amadeus_bookings) AS amadeus, \"\n    \"SUM(m.travelport_bookings) AS travelport, SUM(m.total_bookings) AS total, \"\n    \"COUNT(*) AS rows_count \"\n    \"FROM `tabMIDT Record` m\" + where_clause +\n    \" GROUP BY \" + gcol +\n    \" HAVING SUM(m.total_bookings) <> 0\"\n    \" ORDER BY SUM(m.total_bookings) DESC LIMIT 500\",\n    values, as_dict=True)\n\ncolumns = [\n    {'label': group_by, 'fieldname': 'grp', 'fieldtype': 'Data', 'width': 260},\n    {'label': 'Sabre', 'fieldname': 'sabre', 'fieldtype': 'Int', 'width': 100},\n    {'label': 'Amadeus', 'fieldname': 'amadeus', 'fieldtype': 'Int', 'width': 100},\n    {'label': 'Travelport', 'fieldname': 'travelport', 'fieldtype': 'Int', 'width': 110},\n    {'label': 'Total', 'fieldname': 'total', 'fieldtype': 'Int', 'width': 110},\n    {'label': 'Sabre Share %', 'fieldname': 'share', 'fieldtype': 'Float', 'width': 120},\n    {'label': 'Winnable', 'fieldname': 'winnable', 'fieldtype': 'Int', 'width': 110},\n    {'label': 'MIDT Rows', 'fieldname': 'rows_count', 'fieldtype': 'Int', 'width': 100},\n]\n\nout = []\nfor r in rows:\n    tot = r.total or 0\n    r['grp'] = str(r.grp) if r.grp is not None else ''\n    if r['grp'] == 'UNK':\n        r['grp'] = 'UNK (not identified)'\n    r['share'] = round((r.sabre or 0) * 100.0 / tot, 1) if tot else 0\n    r['winnable'] = tot - (r.sabre or 0)\n    out.append(r)\n\ndata = [columns, out]\n",
+  "report_type": "Script Report",
+  "roles": [
+   {
+    "role": "Sabre Account Manager"
+   },
+   {
+    "role": "Sabre Head Of Sales"
+   },
+   {
+    "role": "System Manager"
+   }
+  ],
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
   "filters": [
    {
     "default": null,

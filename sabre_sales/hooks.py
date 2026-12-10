@@ -327,7 +327,7 @@ fixtures += [
 fixtures += [
     {
         "doctype": "Workspace Sidebar",
-        "filters": [["app", "=", "sabre_sales"]]
+        "filters": [["name", "=", "Sabre Sales"]]
     },
     {
         "doctype": "Custom HTML Block",
@@ -338,7 +338,11 @@ fixtures += [
 fixtures += [
     {
         "doctype": "Report",
-        "filters": [["name", "=", "Sabre Sales Pipeline"]]
+        "filters": [["module", "=", "Sabre Sales"]]
+    },
+    {
+        "doctype": "Desktop Icon",
+        "filters": [["name", "in", ["Sabre Sales"]]]
     }
 ]
 after_migrate = ["sabre_sales.setup.import_workspace"]
